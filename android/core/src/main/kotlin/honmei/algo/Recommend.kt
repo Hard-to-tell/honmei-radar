@@ -39,6 +39,8 @@ object Recommend {
         for ((k, c) in cal) if (k !in favKeys && c.level > 0) db.getWork(k.first, k.second)?.takeIf { it.detailOk }?.let { feedback.add(it to c.level) }
         val tm = TasteModel(profile.favorites, profile.favWeights, TasteData.backgroundWorks(db), feedback, clusters, cal)
         if (clusters) db.kvSet("taste:clusters", tm.clusters.size)
+        val self = ProfileTags.load(db)
+        tm.applyProfile(self.liked, self.disliked)
         return tm
     }
 
@@ -72,6 +74,7 @@ object Recommend {
         }
         val ts = tasteSummary(p)
         val steps = ArrayList<Pair<String, String>>()
+        ProfileTags.load(db).liked.take(3).forEach { steps.add("tag" to it) }   // 简介里写到的，也专门去找找
         ts.authors.forEach { steps.add("author" to it) }
         if (taste != null && taste.clusters.isNotEmpty()) {
             for ((_, tags) in taste.clusterQueries()) { steps.add("tag" to tags[0]); if (tags.size > 1) steps.add("tag2" to "${tags[0]} ${tags[1]}") }
@@ -226,6 +229,8 @@ object Recommend {
         if (nearest.isNotEmpty()) parts.add("与你收藏的《${nearest.take(2).joinToString("》《") { it.obj()["title"].str().take(24) }}》气味相近")
         val shared = reason["shared_tags"].strList()
         if (shared.isNotEmpty()) parts.add("同样带着 " + shared.take(3).joinToString("、"))
+        val self = reason["self"].strList()
+        if (self.isNotEmpty()) parts.add("你在哔咔简介里提过「${self.joinToString("」「")}」")
         if (parts.isEmpty()) parts.add("循着“${ROUTE_NAMES[route] ?: route}”找到")
         return parts.joinToString("；")
     }
@@ -312,6 +317,8 @@ object Recommend {
             val c = taste.clusters[ci]
             scores[i] += 0.1 * c.practical * (feats[i].getValue("fit") - 0.5) + 0.1 * c.story * (feats[i]["semantic"] ?: 0.0)
         }
+        val selfLiked = ProfileTags.load(db).liked.toSet()
+        val selfHit = cands.map { w -> Norm.normTags(w.tags).filter { it in selfLiked }.distinct() }
         if (mode != "balance") for ((i, f) in feats.withIndex()) {
             scores[i] += mcd("author") * f.getValue("author") + mcd("fit") * (f.getValue("fit") - 0.5) + mcd("pop") * f.getValue("pop") +
                 mcd("new_author") * (if (f.getValue("author") < 0.05) 1.0 else 0.0)
@@ -324,6 +331,7 @@ object Recommend {
         chosen.shuffle(rnd)
         val items = chosen.map { i ->
             val r = LinkedHashMap(reasons[i])
+            if (selfHit[i].isNotEmpty()) r["self"] = selfHit[i].take(2).map { Feat.displayTag(it) }
             r["text"] = reasonText(r, routes[i])
             r["route_name"] = ROUTE_NAMES[routes[i]] ?: routes[i]
             if (cl != null && cl[i] >= 0 && taste != null) { r["cluster"] = cl[i]; r["cluster_tags"] = taste.clusters[cl[i]].tags.take(3) }

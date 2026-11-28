@@ -98,7 +98,30 @@ object Calibrate {
             val pool = TasteData.backgroundWorks(db, setOf("latest", "random")).filter { it.key !in blocked && it.key !in favKeys && it.key !in used }
             if (pool.isNotEmpty()) { val w = pool[rnd.nextInt(pool.size)]; cards.add(card(w, "random", clusterName(taste, w))) }
         }
-        return mapOf("round" to rno, "items" to cards.take(ROUND_SIZE))
+        return mapOf("round" to rno, "items" to cards.take(ROUND_SIZE), "recap" to recapCards(db))
+    }
+
+    const val RECAP_KEY = "calibrate:recapped"
+    const val RECAP_MIN = 3
+
+    /** 回顾心动：书架上点过心动 / 读过·喜欢、还没回顾过、也没在调音里评过的作品，攒够 3 本才出。 */
+    fun recapCards(db: DB): List<Map<String, Any?>> {
+        val done = db.kvGet(RECAP_KEY).strList().toSet()
+        val cal = db.calibrationMap()
+        val out = ArrayList<Map<String, Any?>>()
+        for ((k, f) in db.feedbackMap()) {
+            if (f.label != "want" && f.label != "seen_like") continue
+            if ("${k.first}|${k.second}" in done || (cal[k]?.level ?: 0) > 0) continue
+            db.getWork(k.first, k.second)?.let { out.add(card(it, "rec")) }
+        }
+        return if (out.size >= RECAP_MIN) out.takeLast(9).reversed() else emptyList()
+    }
+
+    fun recapDone(db: DB, picked: List<Pair<String, String>>, shown: List<Pair<String, String>>, rnd: Int): Int {
+        for ((site, wid) in picked) db.setCalibration(site, wid, 4, emptyList(), rnd, "rec")
+        val done = (db.kvGet(RECAP_KEY).strList() + (shown + picked).map { "${it.first}|${it.second}" }).distinct()
+        db.kvSet(RECAP_KEY, done)
+        return picked.size
     }
 
     fun rate(db: DB, site: String, wid: String, level: Int?, reasons0: List<String>?, rnd: Int, source: String) {

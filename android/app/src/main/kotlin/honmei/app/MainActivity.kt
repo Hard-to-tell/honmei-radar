@@ -104,6 +104,26 @@ class MainActivity : Activity() {
         @JavascriptInterface fun tick() { runOnUiThread { web.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) } }
 
         @JavascriptInterface fun open(url: String) { runOnUiThread { openExternal(Uri.parse(url)) } }
+
+        /** 拉起哔咔 App（应用名含 PicACG / 哔咔，装了几个就开版本最新的）。没装返回 false。 */
+        @JavascriptInterface fun openPica(): Boolean {
+            val pkg = findPica() ?: return false
+            val i = packageManager.getLaunchIntentForPackage(pkg) ?: return false
+            runOnUiThread { try { startActivity(i) } catch (e: Exception) { Toast.makeText(this@MainActivity, "哔咔打不开", Toast.LENGTH_SHORT).show() } }
+            return true
+        }
+    }
+
+    private fun findPica(): String? {
+        val pm = packageManager
+        val q = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val hits = pm.queryIntentActivities(q, 0).filter { ri ->
+            val label = ri.loadLabel(pm).toString().lowercase()
+            val pkg = ri.activityInfo.packageName.lowercase()
+            ("picacg" in label || "哔咔" in label || "嗶咔" in label || "picacomic" in pkg) && pkg != packageName
+        }.map { it.activityInfo.packageName }.distinct()
+        @Suppress("DEPRECATION")
+        return hits.maxByOrNull { p -> try { val pi = pm.getPackageInfo(p, 0); if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong() } catch (e: Exception) { 0L } }
     }
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); web.saveState(outState) }

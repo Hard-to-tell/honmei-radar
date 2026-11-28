@@ -162,6 +162,15 @@ class TasteModel(
         if (clusters) { fitClusters(); clusterSignals() }
     }
 
+    /** 自述口味：简介里写到的标签抬到比较强的一档（正向偏好前 10% 的七成），写明不要的压低一点。 */
+    fun applyProfile(liked: Collection<String>, disliked: Collection<String>) {
+        if (liked.isEmpty() && disliked.isEmpty()) return
+        val pos = pref.values.filter { it > 0 }.sortedDescending()
+        val strong = 0.7 * maxOf(1.0, pos.getOrNull(pos.size / 10) ?: 1.0)
+        for (t in liked) pref[t] = maxOf(pref[t] ?: 0.0, strong)
+        for (t in disliked) pref[t] = minOf(pref[t] ?: 0.0, -0.6)
+    }
+
     fun rawFit(w: Work, extra: List<String>? = null): Double {
         val toks = Feat.workTokens(w).toSet() + (extra ?: emptyList())
         if (toks.isEmpty()) return 0.0

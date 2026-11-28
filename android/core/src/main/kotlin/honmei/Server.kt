@@ -81,6 +81,7 @@ class Server(val svc: Service, port: Int, val token: String = newToken()) : Nano
             get && p == "/api/settings" -> svc.settings()
             post && p == "/api/settings" -> svc.updateSettings(body(s))
             get && p == "/api/calibrate/next" -> svc.calibrateNext()
+            post && p == "/api/calibrate/recap" -> svc.calibrateRecap(body(s))
             post && p == "/api/calibrate" -> {
                 val b = body(s); if (b["site"].str().isEmpty() || b["wid"].str().isEmpty()) throw HttpError(400, "缺少作品"); svc.calibrateRate(b)
             }

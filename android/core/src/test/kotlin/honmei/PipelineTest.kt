@@ -66,6 +66,24 @@ class PipelineTest {
     }
 }
 
+class ProfileTagsTest {
+    @Test fun extract() {
+        val src = System.getenv("HONMEI_TEST_DB") ?: return
+        val dir = File(System.getProperty("java.io.tmpdir"), "honmei-prof").apply { mkdirs() }
+        val dbf = File(dir, "shelf.db"); File(src).copyTo(dbf, true)
+        val db = DB(JdbcSql(dbf.path)); Env.init(dir, db)
+        NearTags.load(javaClass.getResource("/honmei/data/near_tags.json")!!.readText())
+        val v = ProfileTags.vocab(db)
+        println("vocab ${v.size}")
+        for (t in listOf("喜欢纯爱和姐姐，巨乳最好。NTR雷勿入，不吃猎奇", "xp：黑丝、女仆、催眠。雷点：ntr、重口", "人生苦短", "無ntr 純愛向 cool sm", "就爱看jk和眼鏡娘")) {
+            val r = ProfileTags.extract(t, v)
+            println("$t  =>  喜欢${r.liked}  不要${r.disliked}")
+        }
+        val r = ProfileTags.extract("喜欢纯爱和姐姐。NTR雷勿入", v)
+        assertTrue("纯爱" in r.liked && "ntr" in r.disliked, "${r.liked} ${r.disliked}")
+    }
+}
+
 class InsightsTest {
     @Test fun insights() {
         val src = System.getenv("HONMEI_TEST_DB") ?: return

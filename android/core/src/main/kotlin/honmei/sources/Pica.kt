@@ -133,6 +133,9 @@ class PicaAdapter(private val db: DB) : SiteAdapter {
 
     override fun loggedIn() = db.secretGet("pica", "token") != null
 
+    /** 个人主页上的简介（自我介绍）。 */
+    fun fetchSlogan(): String = req("GET", "users/profile")["user"].obj()["slogan"].str()
+
     override fun webUrl(wid: String): String =
         Settings.load()["pica"].obj()["web_url_template"].str().ifEmpty { "https://manhuabika.com/pcomicview/?cid={id}" }.replace("{id}", wid)
 

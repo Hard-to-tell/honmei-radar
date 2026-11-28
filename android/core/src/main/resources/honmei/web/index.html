@@ -445,6 +445,21 @@ dialog .pop { position: absolute; }
 .mines { display: flex; flex-wrap: wrap; gap: 8px; }
 .mines span { border: 1px solid rgba(255,90,95,.5); color: #ffb3b5; background: rgba(255,90,95,.08); border-radius: 999px; padding: 4px 14px; font-size: 14px; }
 .nolim { font-size: 40px !important; letter-spacing: .12em; background: linear-gradient(100deg, #ffd21f 20%, #fff4b8 40%, #ffd21f 60%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 4.5s ease-in-out infinite; }
+.slogan { margin: 0 0 14px; padding: 12px 14px; border-left: 3px solid var(--y); background: var(--panel); border-radius: 0 12px 12px 0; color: #e4dfd2; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.selfrow { margin-top: 10px; } .selfrow b { display: block; font-size: 12.5px; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+.mines span.lk { border-color: rgba(255,210,31,.5); color: var(--y); background: rgba(255,210,31,.08); }
+.recap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 16px; }
+.recap button { position: relative; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: #1b1b1b; cursor: pointer; text-align: left; color: var(--ink); }
+.recap button .im { aspect-ratio: 3/4; position: relative; }
+.recap button .im img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.recap button .im span { position: absolute; inset: 0; padding: 6px; font-size: 10.5px; color: var(--faint); }
+.recap button .t { font-size: 11.5px; padding: 4px 6px 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.recap button.on { border-color: var(--y); box-shadow: 0 0 16px rgba(255,210,31,.3); }
+.recap button.on::after { content: "本命"; position: absolute; top: 6px; right: 6px; background: var(--y); color: var(--y-ink); font-size: 11px; font-weight: 800; border-radius: 6px; padding: 0 6px; }
+.about { background: radial-gradient(circle at 85% 0%, rgba(255,210,31,.12), transparent 60%), var(--panel); border: 1px solid #3a3215; border-radius: 16px; padding: 16px; line-height: 1.85; color: #e4dfd2; font-size: 14px; }
+.about p { margin: 0 0 10px; } .about p:last-child { margin: 0; }
+.about a { color: var(--y); text-decoration: none; border-bottom: 1px solid rgba(255,210,31,.4); }
+.about .sig { color: var(--muted); font-size: 12.5px; }
 /* ---------- 设置 ---------- */
 .sec { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; margin-bottom: 12px; }
 .sec h4 { margin: 0 0 10px; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
@@ -504,6 +519,18 @@ label.lb { color: var(--muted); font-size: 12px; }
   <div class="grab"></div>
   <div class="dlg-h"><h2>账号与设置</h2><button class="dlg-x" onclick="closeDlg(setDlg)">✕</button></div>
   <div class="dlg-b">
+    <div class="sec">
+      <details class="adv" id="aboutBox" open>
+        <summary>关于 Honmei</summary>
+        <div class="about" style="margin-top:10px">
+          <p>人类早就可以坐太空船去月球，但永远无法探索别人内心的宇宙。</p>
+          <p>做这个 App，希望 AI 能帮你发现自己的 XP。所有数据都留在这台手机里，只属于你。</p>
+          <p>或许人类社交平台的自我介绍上，迟早有一天会写自己的 XP。</p>
+          <p>有建议或者别的，欢迎来和我探讨；喜欢的话，GitHub 求颗星 ⭐<br><a href="https://github.com/Hard-to-tell/honmei-radar" target="_blank" rel="noopener noreferrer">github.com/Hard-to-tell/honmei-radar</a></p>
+          <p>祝你宇宙探索愉快。</p>
+        </div>
+      </details>
+    </div>
     <div class="sec" id="secPica"></div>
     <div class="sec" id="secJm"></div>
     <div class="sec">
@@ -1077,7 +1104,11 @@ async function resetBatches() {
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[data-copy]");
   if (!a) return;
-  copyText(a.dataset.copy).then(() => toast("标题已复制，网页打不开就去哔咔 App 里搜"), () => {});
+  const t = a.dataset.copy;
+  let opened = false;
+  try { if (App && App.openPica) { App.copy(t); opened = App.openPica(); } } catch (err) {}
+  if (opened) { e.preventDefault(); e.stopPropagation(); toast("标题已复制，在哔咔里点搜索、粘贴就行"); return; }
+  copyText(t).then(() => toast("标题已复制，网页打不开就去哔咔 App 里搜"), () => {});
 }, true);
 
 (async () => {
@@ -1223,6 +1254,15 @@ function sexoBlock(L) {
     <div class="sxs">${rows}</div>
     <p class="muted" style="margin-top:12px">参考性学里常见的分法（情感 / 感官 / SM 与权力交换 / 恋物 / 禁忌 / 窥视与暴露 / 多人 / 幻想），按标签粗估：数字是命中这一类标签的收藏占比，竖线是禁漫站内随机作品的占比。娱乐向，不是诊断。</p>`;
 }
+function selfBlock(P) {
+  if (!P || !(P.slogan || "").trim()) return "";
+  const chips = (L, cls) => L.map((t, i) => `<span class="${cls} rv" style="--i:${i}">${esc(t)}</span>`).join("");
+  return `<div class="kicker">你亲口说的</div><h2>哔咔简介里，<br>你写下了<em>这些</em></h2>
+    <blockquote class="slogan rv">${esc(P.slogan).slice(0, 400)}</blockquote>
+    ${P.liked.length ? `<div class="selfrow"><b>读出来想看</b><div class="mines">${chips(P.liked, "lk")}</div></div>` : ""}
+    ${P.disliked.length ? `<div class="selfrow"><b>读出来不想看</b><div class="mines">${chips(P.disliked, "")}</div></div>` : ""}
+    <p class="muted" style="margin-top:12px">${P.liked.length || P.disliked.length ? "这些会当作你亲口说的口味，适度加进推荐：想看的会多找一些，不想看的会往后排（不会完全挡掉，要彻底不看就去拉黑）。读错了也没关系，改简介后重新导入哔咔就会重读。" : "简介里没读出认识的标签。"}</p>`;
+}
 function mineBlock() {
   const L = (S.settings && S.settings.blocked_tags) || [];
   return `<div class="kicker">雷区</div>${L.length ? `<h2>这些，<br>你<em>说什么都不看</em></h2><div class="mines">${L.map((t, i) => `<span class="rv" style="--i:${i}">${esc(t)}</span>`).join("")}</div>
@@ -1260,6 +1300,7 @@ function renderTaste() {
     `<div class="kicker">倾向</div><h2>你在光谱的<em>哪一端</em></h2>${radar(D.axes)}${pairs(D.axes)}
      <p class="muted" style="margin-top:14px">每一项是命中相关标签的收藏比例；同一本可以同时命中好几项。</p>`,
     sexoBlock(D.sexology || []),
+    selfBlock(D.self),
     mineBlock(),
     topAuthor ? `<div class="kicker">本命作者</div><h2><em>${esc(topAuthor.name)}</em><br>是你翻得最多的名字</h2>${authorsBlock(D.authors)}` : "",
     `<div class="kicker">你亲手点的本命</div><h2>${D.honmei?.length ? "这几本，<br>你说是<em>本命</em>" : "哪几本，<br>是你的<em>本命</em>？"}</h2>
@@ -1395,6 +1436,27 @@ async function calRate(level) {
   calBusy = false;
   CAL.i++;
   if (CAL.i < CAL.items.length) { calCard(); return; }
+  if ((CAL.recap || []).length && !CAL.recapDone) { calRecap(); return; }
+  await calFinish();
+}
+function calRecap() {
+  CAL.pick = CAL.pick || new Set();
+  $("calBody").innerHTML = `
+    <div class="sum">还有几本，你在书架上心动过。<br>哪些称得上<b style="color:var(--y)">本命</b>？</div>
+    <p class="hint" style="margin:0">点一下标为本命，可以多选，也可以都不选。</p>
+    <div class="recap">${CAL.recap.map((it, i) => `<button class="${CAL.pick.has(i) ? "on" : ""}" onclick="calPick(${i})"><div class="im"><span>${esc(it.title)}</span><img src="${esc(it.cover)}" alt="" onerror="this.remove()"></div><div class="t">${esc(it.title)}</div></button>`).join("")}</div>
+    <button class="btn y wide" onclick="calRecapGo()">${CAL.pick.size ? `就这 ${CAL.pick.size} 本` : "都不算，跳过"}</button>`;
+}
+function calPick(i) { CAL.pick.has(i) ? CAL.pick.delete(i) : CAL.pick.add(i); try { App && App.tick && App.tick(); } catch (e) {} calRecap(); }
+async function calRecapGo() {
+  const key = (it) => ({ site: it.site, wid: it.wid });
+  const picked = [...CAL.pick].map(i => key(CAL.recap[i]));
+  try { await api("/api/calibrate/recap", { method: "POST", body: JSON.stringify({ picked, shown: CAL.recap.map(key), round: CAL.round }) }); } catch (e) { toast(e.message); }
+  CAL.recapDone = true;
+  if (picked.length) toast(`记下了 ${picked.length} 本本命`);
+  await calFinish();
+}
+async function calFinish() {
   $("calBody").innerHTML = `<div class="wait">${esc(flavor("cal", FLAVOR_CAL))}</div>`;
   await new Promise(r => setTimeout(r, 400));
   let sm;

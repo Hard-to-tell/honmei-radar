@@ -185,7 +185,7 @@ object Insights {
             "avg_tags" to r1(tagSets.sumOf { it.size }.toDouble() / n),
             "color_share" to r3(color.toDouble() / n), "long_share" to r3(long.toDouble() / n),
             "both_sites" to keys.values.count { it.size > 1 },
-            "top_tags" to topTags, "dimensions" to dimensions, "axes" to axes, "sexology" to sexo, "authors" to loyal,
+            "top_tags" to topTags, "dimensions" to dimensions, "axes" to axes, "sexology" to sexo, "self" to ProfileTags.view(db), "authors" to loyal,
             "parodies" to top(parodyCount, 8).filter { it.value >= 2 }.map { mapOf("name" to parodyName.getValue(it.key), "count" to it.value) },
             "groups" to top(groupCount, 5).filter { it.value >= 3 }.map { mapOf("name" to it.key, "count" to it.value) },
             "rising" to rising, "falling" to falling, "clusters" to clusters, "outliers" to outliers,

@@ -112,6 +112,12 @@ class Service(val db: DB) {
         return mapOf("ok" to true)
     }
 
+    fun calibrateRecap(b: Map<String, Any?>): Map<String, Any?> {
+        val picked = b["picked"].arr().map { it.obj() }.map { it["site"].str() to it["wid"].str() }
+        val shown = b["shown"].arr().map { it.obj() }.map { it["site"].str() to it["wid"].str() }
+        return mapOf("ok" to true, "marked" to Calibrate.recapDone(db, picked, shown, b["round"].int().takeIf { it > 0 } ?: 1))
+    }
+
     fun calibrateSummary(rno: Int): Map<String, Any?> {
         val r = Calibrate.roundSummary(db, rno)
         db.kvSet("calibrate:last", mapOf("round" to rno, "at" to now(), "batches" to db.listBatches(999).size))
@@ -139,6 +145,8 @@ class Service(val db: DB) {
         val ad = adapter(site)
         return jobs.start("import-$site", "导入${SITES[site] ?: site}收藏") { p ->
             val r = Importer.importFavorites(db, ad, p, maxPages)
+            if (ad is PicaAdapter) try { p.say("读一下你哔咔主页的简介"); ProfileTags.update(db, ad.fetchSlogan()) }
+                catch (e: Exception) { Env.logLine("哔咔简介没读到：${e.message}") }
             try {
                 TasteData.learnAliases(db)
                 if (TasteData.backgroundStale(db)) TasteData.refreshBackground(db, adapter("jm"), p)
